@@ -9,18 +9,21 @@ Models are short TypeScript files built on [Manifold](https://github.com/elalish
 ## Quick start
 
 ```sh
-npm install
+npm run setup      # npm install + checks for Anycubic Slicer Next (slicing + printing)
 npm run dev        # http://localhost:5190
 ```
 
 - Pick a model on the left; orbit with the mouse.
 - Drag the sliders to change parameters live.
 - Check the size, filament estimate and printability checks on the right.
-- **Download 3MF** and open it in Anycubic Slicer Next or OrcaSlicer.
+- **Slice** (bottom of the panel) runs [Anycubic Slicer Next](https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta%28orca-version%29) headlessly with its own Kobra X profiles on exactly what you see: real print time, grams, support material.
+- **Open to print** opens the result in Anycubic Slicer Next; press its **Print** button to send it to the Kobra X over Wi-Fi.
+- Or **Download 3MF** and open it in any slicer.
 
 ```sh
 npm run check              # validate every model (fits bed, watertight, overlaps)
-npm run export cable-clip  # write out/cable-clip.3mf + STLs
+npm run export cube        # write out/cube.3mf + STL
+npm run slice cube -- --supports --layer "0.12mm High Quality" --filament "Anycubic PLA Matte" --open
 ```
 
 ## Making a model with an AI agent

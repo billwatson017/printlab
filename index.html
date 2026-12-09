@@ -30,6 +30,17 @@
       <section id="params-section"><h2>Parameters</h2><div id="params"></div><button id="reset" class="ghost">Reset</button></section>
       <section><h2>Parts</h2><ul id="parts"></ul></section>
       <section><h2>Print</h2><p id="notes"></p><div id="downloads"></div></section>
+      <section id="slice-section">
+        <h2>Slice for Kobra X</h2>
+        <div id="slice-form">
+          <select id="slice-layer" title="Layer height preset"></select>
+          <select id="slice-filament" title="Filament"></select>
+          <label class="check"><input type="checkbox" id="slice-supports" /> Tree supports</label>
+        </div>
+        <div class="row"><button id="slice" class="btn primary">Slice</button><button id="slice-open" class="btn" hidden>Open to print</button></div>
+        <dl id="slice-result"></dl>
+        <p id="slice-msg" class="muted"></p>
+      </section>
     </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>

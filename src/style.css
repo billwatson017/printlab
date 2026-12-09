@@ -50,3 +50,12 @@ ul { list-style: none; margin: 0; padding: 0; }
 }
 .param input.text { grid-column: 1 / -1; background: #0f1115; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; font-size: 15px; }
 .param input.text:focus { outline: none; border-color: var(--accent); }
+
+#slice-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+#slice-form select { background: #222833; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12px; min-width: 0; }
+#slice-form .check { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+#slice-section .row { display: flex; gap: 6px; margin-bottom: 8px; }
+#slice-result.stale { opacity: .45; }
+#slice-msg { font-size: 12px; margin: 4px 0 0; white-space: pre-wrap; }
+#slice-msg.bad { color: #f87171; }
+.muted { color: var(--muted); }

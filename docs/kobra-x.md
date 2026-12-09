@@ -13,12 +13,11 @@ Researched November 2026. Specs are from Anycubic and independent reviews.
 
 ## Getting a model onto the printer
 
-1. **Design** in this repo → `npm run dev`, tweak, then *Download 3MF* (or `npm run export`).
-2. **Slice** in [Anycubic Slicer Next](https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta%28orca-version%29) (an OrcaSlicer fork). Choose the *Kobra X* printer preset.
-   - Open the `.3mf`. Multi-part models load as **one object with one part per colour**.
-   - In the object list, set each part's filament slot (the viewer shows the suggested slot).
-   - [OrcaSlicer](https://github.com/SoftFever/OrcaSlicer) itself also ships a Kobra X profile.
-3. **Print** — send over Wi-Fi from the slicer, or save to USB.
+1. **Design** in this repo → `npm run dev`, tweak the sliders.
+2. **Slice** with the panel's *Slice* button (or `npm run slice <model>`). printlab runs [Anycubic Slicer Next](https://wiki.anycubic.com/en/software-and-app/new-page-anycubic-slicer-beta%28orca-version%29)'s command-line mode with the Kobra X printer, process and filament profiles bundled in the app, and shows print time, grams and support material (read from the G-code). Output lands in `out/sliced/<model>/`. See `scripts/slicer.ts`.
+   - The Kobra X profiles ship with supports **off**; tick *Tree supports* (or `--supports`) to see what a model really needs.
+   - Multi-part models load as **one object with one part per colour**; each part gets its own filament slot.
+3. **Print**: *Open to print* opens the sliced project in Anycubic Slicer Next. Slice the plate there and press **Print** to send it over Wi-Fi (Anycubic account, or LAN mode). Or copy `out/sliced/<model>/plate_1.gcode` to a USB stick.
 
 ## File formats
 

@@ -145,6 +145,7 @@ function rebuild() {
     current!.parts = parts;
     drawParts(parts);
     renderInfo(parts);
+    sliceStale();
   });
 }
 
@@ -288,6 +289,7 @@ async function select(id: string, { keepCamera = false } = {}) {
   const params = { ...defaults(def.params), ...store.get<Params>(`params:${id}`) };
   for (const k of Object.keys(params)) if (!(k in def.params)) delete params[k];
   current = { id, def, params, parts: [] };
+  sliceClear();
   $('title').textContent = def.title;
   $('description').textContent = def.description;
   $('notes').textContent = def.printNotes ?? '';
@@ -301,6 +303,95 @@ async function select(id: string, { keepCamera = false } = {}) {
   } else frame((new URLSearchParams(location.search).get('view') as 'iso' | null) ?? 'iso');
   store.set('model', id);
 }
+
+// ---------- slicing (Anycubic Slicer Next via the dev server, see vite.config.ts) ----------
+interface SliceResult {
+  slicer: string; version: string; layer: string; filament: string; supports: boolean; seconds: number;
+  summary: { time: number; layers: number; weight: number; length: number; support: number; purge: number; colourChanges: number };
+}
+const sliceUI = {
+  layer: $<HTMLSelectElement>('slice-layer'),
+  filament: $<HTMLSelectElement>('slice-filament'),
+  supports: $<HTMLInputElement>('slice-supports'),
+  button: $<HTMLButtonElement>('slice'),
+  open: $<HTMLButtonElement>('slice-open'),
+  result: $('slice-result'),
+  msg: $('slice-msg'),
+};
+const say = (text: string, bad = false) => { sliceUI.msg.textContent = text; sliceUI.msg.className = bad ? 'bad' : 'muted'; };
+const duration = (s: number) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+
+/** Called whenever the model is rebuilt: an existing slice no longer matches. */
+function sliceStale() {
+  if (!sliceUI.result.innerHTML) return;
+  sliceUI.result.classList.add('stale');
+  sliceUI.open.hidden = true;
+  say('Model changed since this slice. Slice again for up-to-date numbers.');
+}
+function sliceClear() {
+  sliceUI.result.innerHTML = '';
+  sliceUI.result.classList.remove('stale');
+  sliceUI.open.hidden = true;
+  say('');
+}
+
+async function initSlicing() {
+  try {
+    const opts: { slicer: string; installed: boolean; layers: string[]; filaments: string[] } = await (await fetch('/api/slice/options')).json();
+    const fill = (sel: HTMLSelectElement, items: string[], key: string, def: string) => {
+      sel.innerHTML = items.map((x) => `<option>${x}</option>`).join('');
+      const saved = localStorage.getItem(key);
+      sel.value = saved && items.includes(saved) ? saved : def;
+      sel.onchange = () => { localStorage.setItem(key, sel.value); sliceStale(); };
+    };
+    fill(sliceUI.layer, opts.layers, 'slice:layer', '0.20mm Standard');
+    fill(sliceUI.filament, opts.filaments, 'slice:filament', 'Anycubic PLA');
+    sliceUI.supports.checked = localStorage.getItem('slice:supports') === '1';
+    sliceUI.supports.onchange = () => { localStorage.setItem('slice:supports', sliceUI.supports.checked ? '1' : '0'); sliceStale(); };
+    sliceUI.open.title = `Open in ${opts.slicer}, then press its Print button to send it to the Kobra X`;
+    if (!opts.installed) {
+      sliceUI.button.disabled = true;
+      say(`${opts.slicer} is not installed. Run \`npm run setup\` for install steps.`, true);
+    }
+  } catch {
+    $('slice-section').hidden = true; // static build: no dev server to slice with
+  }
+}
+
+sliceUI.button.onclick = async () => {
+  if (!current?.parts.length) return;
+  const { id, def, parts } = current;
+  sliceUI.button.disabled = true;
+  sliceUI.open.hidden = true;
+  say('Slicing...');
+  try {
+    const q = new URLSearchParams({ id, layer: sliceUI.layer.value, filament: sliceUI.filament.value, slots: String(parts.length), supports: sliceUI.supports.checked ? '1' : '0' });
+    const res = await fetch(`/api/slice?${q}`, { method: 'POST', body: to3MF(def.title, parts) as BlobPart });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? res.statusText);
+    if (current?.id !== id) return;
+    const r = body as SliceResult, s = r.summary;
+    sliceUI.result.classList.remove('stale');
+    sliceUI.result.innerHTML = `
+      <dt>Print time</dt><dd>${duration(s.time)}</dd>
+      <dt>Filament</dt><dd>${s.weight.toFixed(1)} g · ${s.length.toFixed(2)} m</dd>
+      <dt>Supports</dt><dd>${r.supports ? `${s.support.toFixed(1)} g` : 'off'}</dd>
+      <dt>Layers</dt><dd>${s.layers}</dd>
+      ${s.colourChanges ? `<dt>Colour changes</dt><dd>${s.colourChanges} · ${s.purge.toFixed(1)} g purge</dd>` : ''}`;
+    sliceUI.open.hidden = false;
+    say(`${r.slicer} ${r.version} · ${r.layer} · ${r.filament} · supports ${r.supports ? 'on' : 'off'} · sliced in ${r.seconds.toFixed(1)} s`);
+  } catch (e) {
+    say((e as Error).message, true);
+  } finally {
+    sliceUI.button.disabled = false;
+  }
+};
+sliceUI.open.onclick = async () => {
+  if (!current) return;
+  await fetch(`/api/slice/open?id=${current.id}`, { method: 'POST' });
+  say('Opened in Anycubic Slicer Next. Press Slice plate there, then Print to send it to the Kobra X.');
+};
+initSlicing();
 
 // ---------- wiring ----------
 $('model-list').innerHTML = ids.map((id) => `<a href="#${id}">${id}</a>`).join('');

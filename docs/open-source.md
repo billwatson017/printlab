@@ -15,7 +15,7 @@
 
 | Project | Why |
 |---|---|
-| [OrcaSlicer CLI](https://www.orcaslicer.com/wiki/cli/cli_mode) (AGPL-3.0) | Headless slicing (`orca-slicer --slice 0 --load-settings ... model.3mf`). Would let `npm run slice` produce G-code with real print time and filament use, using the Kobra X profile. Flags differ between versions — check `--help`. |
+| [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) (AGPL-3.0) | The slicing engine behind Anycubic Slicer Next, whose CLI printlab drives for `npm run slice` and the Slice button (`scripts/slicer.ts`). We tried upstream OrcaSlicer 2.5.3 first: it slices for the Kobra X fine but cannot send jobs to it, so we use Anycubic's build. Installed separately, not bundled. |
 
 | [ManifoldCAD](https://manifoldcad.org/docs/jsuser/) | Manifold's own browser editor and helper library — good reference for idioms (smooth/refine, warp, hulls). |
 | [BOSL2](https://github.com/BelfrySCAD/BOSL2) (BSD-2) | The best OpenSCAD library for threads, gears, hinges, rounding. We can't call it directly, but its algorithms are a good reference to port. |

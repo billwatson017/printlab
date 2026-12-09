@@ -227,7 +227,7 @@ function renderInfo(parts: Part[]) {
     b.onclick = fn;
     dl.append(b);
   };
-  btn('Download 3MF', true, () => download(`${id}.3mf`, to3MF(current!.def.title, current!.parts), 'model/3mf'));
+  btn('Download 3MF', true, () => download(`${id}.3mf`, to3MF(current!.def.title, current!.parts, { supports: !!current!.def.supports }), 'model/3mf'));
   if (parts.length === 1) btn('STL', false, () => download(`${id}.stl`, toSTL([parts[0].shape]), 'model/stl'));
   else for (const p of parts) btn(`${p.name}.stl`, false, () => download(`${id}--${p.name.toLowerCase().replace(/\W+/g, '-')}.stl`, toSTL([p.shape]), 'model/stl'));
 }
@@ -290,6 +290,9 @@ async function select(id: string, { keepCamera = false } = {}) {
   for (const k of Object.keys(params)) if (!(k in def.params)) delete params[k];
   current = { id, def, params, parts: [] };
   sliceClear();
+  // Supports: the model's own default unless the person changed it for this model.
+  const savedSupports = localStorage.getItem(`slice:supports:${id}`);
+  sliceUI.supports.checked = savedSupports === null ? !!def.supports : savedSupports === '1';
   $('title').textContent = def.title;
   $('description').textContent = def.description;
   $('notes').textContent = def.printNotes ?? '';
@@ -346,8 +349,10 @@ async function initSlicing() {
     };
     fill(sliceUI.layer, opts.layers, 'slice:layer', '0.20mm Standard');
     fill(sliceUI.filament, opts.filaments, 'slice:filament', 'Anycubic PLA');
-    sliceUI.supports.checked = localStorage.getItem('slice:supports') === '1';
-    sliceUI.supports.onchange = () => { localStorage.setItem('slice:supports', sliceUI.supports.checked ? '1' : '0'); sliceStale(); };
+    sliceUI.supports.onchange = () => {
+      if (current) localStorage.setItem(`slice:supports:${current.id}`, sliceUI.supports.checked ? '1' : '0');
+      sliceStale();
+    };
     sliceUI.open.title = `Open in ${opts.slicer}, then press its Print button to send it to the Kobra X`;
     if (!opts.installed) {
       sliceUI.button.disabled = true;
@@ -366,7 +371,7 @@ sliceUI.button.onclick = async () => {
   say('Slicing...');
   try {
     const q = new URLSearchParams({ id, layer: sliceUI.layer.value, filament: sliceUI.filament.value, supports: sliceUI.supports.checked ? '1' : '0' });
-    const res = await fetch(`/api/slice?${q}`, { method: 'POST', body: to3MF(def.title, parts) as BlobPart });
+    const res = await fetch(`/api/slice?${q}`, { method: 'POST', body: to3MF(def.title, parts, { supports: sliceUI.supports.checked }) as BlobPart });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error ?? res.statusText);
     if (current?.id !== id) return;

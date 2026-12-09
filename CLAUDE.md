@@ -24,6 +24,7 @@ The user describes an object; you turn it into a parametric model in `models/<ke
 - Realistic / textured sculpts: use the SDF toolkit in `src/lib/sdf.ts` (blended spheres/ellipsoids/tapered capsules, `slab` for fins/plates, `cellular` + `noise` for skin texture, `accelerate` + `sdfToManifold` to mesh). Example: `git show b10e9ca:models/kaiju-realistic.ts`. Keep texture relief ≥ 0.4 mm deep and ≥ 1.6 mm across or the nozzle can't reproduce it. Keep the build ≲ 6 s at default detail (`time npm run check <name>`).
 - Check the result visually: `http://localhost:5190/?view=side#<name>` (views: iso, top, front, side). Close-ups: `?view=iso&zoom=4&target=x,y,z` (mm). Screenshot headless with Chrome `--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --virtual-time-budget=90000 --screenshot=... <url>` and look at front, side and a close-up before calling a model done.
 - For SDF sculpts, place details (eyes, teeth) by marching to the actual surface rather than guessing coordinates — guesses end up buried or floating. Watch the "separate pieces" warning.
+- Models that need supports (round undersides, overhangs past 45 deg) set `supports: true`: exported 3MFs then carry tree supports as a per-object setting, which Anycubic Slicer Next keeps when opening the file (a process-level setting gets replaced by its built-in preset, which has supports off).
 - Put `printNotes` on every model: material, supports yes/no, slicer tips.
 
 ## Design rules (0.4 mm nozzle) — `DESIGN_RULES` in `src/lib/printer.ts`

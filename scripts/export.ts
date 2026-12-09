@@ -11,7 +11,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 for (const id of selected()) {
   const { def, parts } = await buildModel(id);
   const files = [`${id}.3mf`];
-  writeFileSync(resolve(OUT, `${id}.3mf`), to3MF(def.title, parts));
+  writeFileSync(resolve(OUT, `${id}.3mf`), to3MF(def.title, parts, { supports: def.supports }));
   if (parts.length === 1) {
     writeFileSync(resolve(OUT, `${id}.stl`), toSTL([parts[0].shape]));
     files.push(`${id}.stl`);

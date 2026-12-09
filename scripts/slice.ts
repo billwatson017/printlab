@@ -1,6 +1,7 @@
 // Usage: npm run slice <model-id> [--layer "0.20mm Standard"] [--filament "Anycubic PLA"] [--supports] [--open]
 //        npm run slice -- --list     (show the layer and filament presets)
 //
+// --supports is implied for models that declare `supports: true`.
 // Builds the model with its default params, slices it with Anycubic Slicer Next for the
 // Kobra X, and prints time / filament / supports. Output: out/sliced/<id>/.
 // --open opens the result in Anycubic Slicer Next, where its Print button sends it.
@@ -42,11 +43,12 @@ try {
   }
 
   const { def, parts } = await buildModel(id);
+  const supports = values.supports || !!def.supports;
   const model3mf = resolve(ROOT, 'out', `${id}.3mf`);
   mkdirSync(resolve(ROOT, 'out'), { recursive: true });
-  writeFileSync(model3mf, to3MF(def.title, parts));
+  writeFileSync(model3mf, to3MF(def.title, parts, { supports }));
 
-  const r = await slice3mf(id, model3mf, { layer: values.layer, filament: values.filament, supports: values.supports });
+  const r = await slice3mf(id, model3mf, { layer: values.layer, filament: values.filament, supports });
   const s = r.summary;
   console.log(`✓ ${id} sliced in ${r.seconds.toFixed(1)} s with ${r.slicer} ${r.version}`);
   console.log(`  ${r.printer} · ${r.layer} · ${r.filament} · supports ${r.supports ? 'on (tree)' : 'off'}`);

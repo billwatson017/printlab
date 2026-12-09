@@ -58,7 +58,12 @@ const hex = (c: string) => c.replace('#', '').slice(0, 6).toUpperCase().padEnd(6
  * load this as a single object with one part per colour, so you just pick a filament
  * slot per part and slice.
  */
-export function to3MF(title: string, parts: Part[]): Uint8Array {
+export interface ExportOptions {
+  /** Turn on tree supports for the object (a per-object setting, so the slicer app keeps it). */
+  supports?: boolean;
+}
+
+export function to3MF(title: string, parts: Part[], opts: ExportOptions = {}): Uint8Array {
   const objects: string[] = [];
   const materials = parts.map((p) => `<base name="${esc(p.name)}" displaycolor="#${hex(p.color)}FF"/>`).join('');
   parts.forEach((part, idx) => {
@@ -92,7 +97,7 @@ ${objects.join('\n')}
 <config>
 <object id="${assemblyId}">
 <metadata key="name" value="${esc(title)}"/>
-<metadata key="extruder" value="1"/>
+<metadata key="extruder" value="1"/>${opts.supports ? '\n<metadata key="enable_support" value="1"/>\n<metadata key="support_type" value="tree(auto)"/>' : ''}
 ${parts.map((part, i) => `<part id="${i + 2}" subtype="normal_part"><metadata key="name" value="${esc(part.name)}"/><metadata key="extruder" value="${slots[i]}"/></part>`).join('\n')}
 </object>
 </config>`;

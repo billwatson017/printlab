@@ -42,6 +42,11 @@ export interface ModelDef<P extends Record<string, Param> = Record<string, Param
   description: string;
   /** Suggested material + slicer notes shown in the viewer. */
   printNotes?: string;
+  /**
+   * The model needs supports (round undersides, overhangs past 45 deg). Exported 3MFs then
+   * turn on tree supports for the object, and the viewer's Slice uses them by default.
+   */
+  supports?: boolean;
   params: P;
   /**
    * Build the model. Conventions: Z is up, units are mm, the model sits on z = 0

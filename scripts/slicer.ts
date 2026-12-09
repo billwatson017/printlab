@@ -9,6 +9,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { LOADED } from '../src/lib/printer';
 
 export const APP = process.env.ANYCUBIC_SLICER_APP ?? '/Applications/AnycubicSlicerNext.app';
 export const SLICER_NAME = 'Anycubic Slicer Next';
@@ -85,8 +86,6 @@ function profileFile(kind: 'machine' | 'process' | 'filament', name: string, ove
 export interface SliceOptions {
   layer?: string;
   filament?: string;
-  /** Number of filament slots the model uses (one per part/colour). */
-  slots?: number;
   /** Turn on tree supports (the Kobra X profiles ship with supports off). */
   supports?: boolean;
 }
@@ -132,7 +131,10 @@ export async function slice3mf(id: string, model3mf: string, opts: SliceOptions 
     supports ? { enable_support: '1', support_type: 'tree(auto)' } : {},
     supports ? '--supports' : '',
   );
-  const filamentFile = profileFile('filament', `${filament} @${PRINTER}`);
+  // One filament per loaded spool, so slot numbers and colours match the printer.
+  const filamentFiles = LOADED.map((f) =>
+    profileFile('filament', `${filament} @${PRINTER}`, { filament_colour: [f.color.toUpperCase()] }, `--slot${f.slot}`),
+  );
 
   const outDir = join(ROOT, 'out/sliced', id);
   rmSync(outDir, { recursive: true, force: true });
@@ -144,7 +146,7 @@ export async function slice3mf(id: string, model3mf: string, opts: SliceOptions 
     const r = await run(BIN, [
       '--slice', '0',
       '--load-settings', `${machineFile};${processFile}`,
-      '--load-filaments', Array.from({ length: Math.max(1, opts.slots ?? 1) }, () => filamentFile).join(';'),
+      '--load-filaments', filamentFiles.join(';'),
       '--export-3mf', `${id}.gcode.3mf`,
       '--outputdir', outDir,
       model3mf,
@@ -178,7 +180,8 @@ function readGcode(g: string): SliceSummary {
   const comment = (re: RegExp) => re.exec(g)?.[1];
   const sumList = (s?: string) => (s ?? '0').split(',').reduce((a, x) => a + (Number(x) || 0), 0);
 
-  const t = comment(/^; estimated printing time \(normal mode\) = (.+)$/m) ?? '';
+  // Multi-colour G-code repeats this per layer; the summary near the end is the total.
+  const t = [...g.matchAll(/^; estimated printing time \(normal mode\) = ([^=\n]+)$/gm)].at(-1)?.[1] ?? '';
   const unit = (u: string) => Number(new RegExp(`(\\d+)${u}`).exec(t)?.[1] ?? 0);
   const time = unit('d') * 86400 + unit('h') * 3600 + unit('m') * 60 + unit('s');
 
@@ -219,8 +222,9 @@ function readGcode(g: string): SliceSummary {
     weight: sumList(comment(/^; total filament used \[g\] = (.+)$/m)),
     length: sumList(comment(/^; filament used \[mm\] = (.+)$/m)) / 1000,
     support: grams(/support/i),
-    purge: grams(/prime tower|flush|wipe/i),
-    colourChanges: Math.max(0, tools - 1),
+    // Purge happens partly in custom toolchange code, so take it as whatever is not model or support.
+    purge: Math.max(0, sumList(comment(/^; total filament used \[g\] = (.+)$/m)) - grams(/^(?!.*(support|custom|prime|flush|wipe)).+/i) - grams(/support/i)),
+    colourChanges: Number(comment(/^; total filament change = (\d+)/m) ?? Math.max(0, tools - 1)),
   };
 }
 

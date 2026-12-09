@@ -46,7 +46,7 @@ try {
   mkdirSync(resolve(ROOT, 'out'), { recursive: true });
   writeFileSync(model3mf, to3MF(def.title, parts));
 
-  const r = await slice3mf(id, model3mf, { layer: values.layer, filament: values.filament, slots: parts.length, supports: values.supports });
+  const r = await slice3mf(id, model3mf, { layer: values.layer, filament: values.filament, supports: values.supports });
   const s = r.summary;
   console.log(`✓ ${id} sliced in ${r.seconds.toFixed(1)} s with ${r.slicer} ${r.version}`);
   console.log(`  ${r.printer} · ${r.layer} · ${r.filament} · supports ${r.supports ? 'on (tree)' : 'off'}`);

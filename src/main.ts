@@ -3,11 +3,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { check, fmt } from './lib/check';
-import { to3MF, toSTL, triangles } from './lib/export';
+import { filamentSlots, to3MF, toSTL, triangles } from './lib/export';
 import { prepare } from './lib/kernel';
 import roundedFont from '@fontsource/fredoka/files/fredoka-latin-700-normal.woff?url';
 import { defaults, type ModelDef, type Part } from './lib/model';
-import { KOBRA_X } from './lib/printer';
+import { KOBRA_X, LOADED } from './lib/printer';
 
 const fontUrls: Record<string, string> = { rounded: roundedFont };
 const ready = () => prepare(async (name) => (await fetch(fontUrls[name])).arrayBuffer());
@@ -205,12 +205,12 @@ function renderInfo(parts: Part[]) {
   if (!r.issues.length) items.unshift(`<li class="ok">Fits the Kobra X bed</li>`);
   $('checks').innerHTML = items.join('');
 
-  const slots = new Map<string, number>();
-  for (const p of parts) if (!slots.has(p.color.toLowerCase())) slots.set(p.color.toLowerCase(), slots.size + 1);
+  const slots = filamentSlots(parts);
+  const slotName = (n: number) => LOADED.find((f) => f.slot === n)?.name.toLowerCase();
   $('parts').innerHTML = '';
   parts.forEach((p, i) => {
     const li = document.createElement('li');
-    li.innerHTML = `<input type="checkbox" checked /><span class="swatch" style="background:${p.color}"></span><span>${p.name}</span><span class="slot">slot ${slots.get(p.color.toLowerCase())}</span>`;
+    li.innerHTML = `<input type="checkbox" checked /><span class="swatch" style="background:${p.color}"></span><span>${p.name}</span><span class="slot">slot ${slots[i]}${slotName(slots[i]) ? ` (${slotName(slots[i])})` : ''}</span>`;
     li.querySelector('input')!.addEventListener('change', (e) => {
       modelGroup.children[i].visible = (e.target as HTMLInputElement).checked;
     });
@@ -365,7 +365,7 @@ sliceUI.button.onclick = async () => {
   sliceUI.open.hidden = true;
   say('Slicing...');
   try {
-    const q = new URLSearchParams({ id, layer: sliceUI.layer.value, filament: sliceUI.filament.value, slots: String(parts.length), supports: sliceUI.supports.checked ? '1' : '0' });
+    const q = new URLSearchParams({ id, layer: sliceUI.layer.value, filament: sliceUI.filament.value, supports: sliceUI.supports.checked ? '1' : '0' });
     const res = await fetch(`/api/slice?${q}`, { method: 'POST', body: to3MF(def.title, parts) as BlobPart });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error ?? res.statusText);

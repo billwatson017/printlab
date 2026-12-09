@@ -10,6 +10,26 @@ export const KOBRA_X = {
   materials: ['PLA', 'PETG', 'TPU', 'PVA', 'PLA-CF', 'PETG-CF'],
 } as const;
 
+/**
+ * Filament loaded in the printer, by ACE slot. Edit this when you swap spools.
+ * Parts whose `color` is one of these colours print from that slot (use `RACK.blue`
+ * etc. in models); any other colour takes the next free slot.
+ */
+export const LOADED = [
+  { slot: 1, name: 'White', material: 'PLA', color: '#eff0f1' },
+  { slot: 2, name: 'Black', material: 'PLA', color: '#212721' },
+  { slot: 3, name: 'Red', material: 'PLA', color: '#e10600' },
+  { slot: 4, name: 'Blue', material: 'PLA', color: '#003594' },
+] as const;
+
+/** Loaded colours by name, for models: `color: RACK.blue`. */
+export const RACK = {
+  white: LOADED[0].color,
+  black: LOADED[1].color,
+  red: LOADED[2].color,
+  blue: LOADED[3].color,
+} as const;
+
 /** Rules of thumb for FDM on a 0.4 mm nozzle. Models should respect these. */
 export const DESIGN_RULES = {
   minWall: 1.2, // 3 perimeters

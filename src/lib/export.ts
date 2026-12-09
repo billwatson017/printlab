@@ -1,3 +1,4 @@
+import { LOADED } from './printer';
 import { strToU8, zipSync } from 'fflate';
 import type { Manifold } from 'manifold-3d';
 import type { Part } from './model';
@@ -83,7 +84,20 @@ ${objects.join('\n')}
 </resources>
 <build><item objectid="${assemblyId}"/></build>
 </model>`;
+  // Filament slot per part (one slot per distinct colour, in order of first use), in the
+  // project config Anycubic Slicer Next / OrcaSlicer read, so the CLI and the app both
+  // assign colours without any clicking.
+  const slots = filamentSlots(parts);
+  const settings = `<?xml version="1.0" encoding="UTF-8"?>
+<config>
+<object id="${assemblyId}">
+<metadata key="name" value="${esc(title)}"/>
+<metadata key="extruder" value="1"/>
+${parts.map((part, i) => `<part id="${i + 2}" subtype="normal_part"><metadata key="name" value="${esc(part.name)}"/><metadata key="extruder" value="${slots[i]}"/></part>`).join('\n')}
+</object>
+</config>`;
   return zipSync({
+    'Metadata/model_settings.config': strToU8(settings),
     '[Content_Types].xml': strToU8(
       '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
     ),
@@ -91,5 +105,24 @@ ${objects.join('\n')}
       '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
     ),
     '3D/3dmodel.model': strToU8(model),
+  });
+}
+
+/**
+ * 1-based filament slot for each part. A part whose colour matches a loaded spool
+ * (LOADED in printer.ts) uses that slot; other colours take the free slots in order
+ * of first use.
+ */
+export function filamentSlots(parts: Part[]): number[] {
+  const loaded = new Map<string, number>(LOADED.map((f) => [f.color.toLowerCase(), f.slot]));
+  const used = new Set(parts.map((p) => loaded.get(p.color.toLowerCase())).filter((x) => x !== undefined));
+  const free = LOADED.map((f) => f.slot).filter((n) => !used.has(n));
+  const other = new Map<string, number>();
+  return parts.map((p) => {
+    const c = p.color.toLowerCase();
+    const hit = loaded.get(c);
+    if (hit !== undefined) return hit;
+    if (!other.has(c)) other.set(c, free.shift() ?? LOADED.length + other.size + 1);
+    return other.get(c)!;
   });
 }

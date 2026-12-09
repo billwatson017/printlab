@@ -6,7 +6,7 @@ import { filaments, layers, openInSlicer, slice3mf, slicerInstalled, SLICER_NAME
 /**
  * Dev-server endpoints behind the viewer's Slice button:
  *   GET  /api/slice/options            -> { slicer, installed, layers, filaments }
- *   POST /api/slice?id=&layer=&filament=&slots=&supports=1   body: the model's 3MF -> SliceResult
+ *   POST /api/slice?id=&layer=&filament=&supports=1   body: the model's 3MF -> SliceResult
  *   POST /api/slice/open?id=           opens out/sliced/<id>/<id>.gcode.3mf in Anycubic Slicer Next (its Print button sends it)
  */
 function slicerPlugin(): Plugin {
@@ -42,8 +42,7 @@ function slicerPlugin(): Plugin {
           const filament = url.searchParams.get('filament') ?? undefined;
           if (layer && !layers().includes(layer)) return json(res, 400, { error: `unknown layer ${layer}` });
           if (filament && !filaments().includes(filament)) return json(res, 400, { error: `unknown filament ${filament}` });
-          const slots = Number(url.searchParams.get('slots') ?? 1);
-          json(res, 200, await slice3mf(id, model3mf, { layer, filament, slots, supports: url.searchParams.get('supports') === '1' }));
+          json(res, 200, await slice3mf(id, model3mf, { layer, filament, supports: url.searchParams.get('supports') === '1' }));
         } catch (e) {
           json(res, 500, { error: (e as Error).message });
         }
